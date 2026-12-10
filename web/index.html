@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NutriKeya — eat well with what you have</title>
+  <meta name="description" content="NutriKeya tells you what to eat from the food you already have, based on how you feel and your health. Built in Rwanda for Africa." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="beta-bar">Free during beta · Paid plans with weekly meal plans are coming soon</div>
+
+  <header class="top">
+    <a class="brand" href="#" data-go="home">Nutri<span>Keya</span></a>
+    <nav id="nav">
+      <button class="link" data-go="ask" hidden>Ask</button>
+      <button class="link" data-go="history" hidden>History</button>
+      <button class="link" data-go="profile" hidden>Profile</button>
+      <button class="link" id="signout" hidden>Sign out</button>
+      <button class="btn small" data-go="auth" id="signin-btn">Sign in</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="view-home" class="view">
+      <div class="hero">
+        <p class="eyebrow">Built in Kigali · for Africa</p>
+        <h1>Eat well with the food you already have.</h1>
+        <p class="lead">Tell NutriKeya what's in your kitchen and how you feel — going to sleep, a match tomorrow, living with diabetes — and get a simple meal you can make right now.</p>
+        <button class="btn" data-go="auth">Start free</button>
+      </div>
+      <div class="how">
+        <div><b>1</b><h3>Your health profile</h3><p>Age, goals and conditions like diabetes or high blood pressure.</p></div>
+        <div><b>2</b><h3>Your foods</h3><p>Beans, cassava, sweet potato, rice, isombe — whatever you have.</p></div>
+        <div><b>3</b><h3>Your meal</h3><p>What to eat, how much, when, and why — in plain words.</p></div>
+      </div>
+      <p class="disclaimer">NutriKeya gives general food guidance. It is not medical advice and does not replace your doctor or health worker.</p>
+    </section>
+
+    <!-- AUTH -->
+    <section id="view-auth" class="view" hidden>
+      <div class="card narrow">
+        <h2 id="auth-title">Sign in</h2>
+        <form id="auth-form">
+          <label>Email<input type="email" name="email" required autocomplete="email" /></label>
+          <label>Password<input type="password" name="password" required minlength="8" autocomplete="current-password" /></label>
+          <button class="btn full" type="submit" id="auth-submit">Sign in</button>
+        </form>
+        <p class="muted center"><button class="link" id="auth-toggle">New here? Create an account</button></p>
+        <p class="msg" id="auth-msg"></p>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="view-profile" class="view" hidden>
+      <div class="card narrow">
+        <h2>Your health profile</h2>
+        <p class="muted">This helps NutriKeya give safer advice. Only you can see it, and you can delete it anytime.</p>
+        <form id="profile-form">
+          <label>Name<input name="full_name" maxlength="80" /></label>
+          <div class="row">
+            <label>Age<input name="age" type="number" min="1" max="120" /></label>
+            <label>Sex
+              <select name="sex"><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select>
+            </label>
+          </div>
+          <label>Country<input name="country" value="Rwanda" maxlength="60" /></label>
+          <fieldset>
+            <legend>Health conditions</legend>
+            <label class="check"><input type="checkbox" name="conditions" value="diabetes" /> Diabetes</label>
+            <label class="check"><input type="checkbox" name="conditions" value="hypertension" /> High blood pressure</label>
+            <label class="check"><input type="checkbox" name="conditions" value="anaemia" /> Anaemia</label>
+            <label class="check"><input type="checkbox" name="conditions" value="pregnancy" /> Pregnant</label>
+            <label class="check"><input type="checkbox" name="conditions" value="kidney_disease" /> Kidney disease</label>
+            <label class="check"><input type="checkbox" name="conditions" value="ulcer" /> Stomach ulcer</label>
+          </fieldset>
+          <label>Food allergies<input name="allergies" placeholder="e.g. groundnuts" maxlength="200" /></label>
+          <label>Your goal<input name="goals" placeholder="e.g. more energy for football" maxlength="200" /></label>
+          <label class="check consent"><input type="checkbox" name="consent_health_data" required /> I agree that NutriKeya stores my health information to personalise my advice.</label>
+          <button class="btn full" type="submit">Save profile</button>
+        </form>
+        <p class="msg" id="profile-msg"></p>
+        <p class="center"><button class="link danger" id="delete-profile">Delete my health data</button></p>
+      </div>
+    </section>
+
+    <!-- ASK -->
+    <section id="view-ask" class="view" hidden>
+      <div class="card">
+        <h2>What do you have to eat?</h2>
+        <form id="ask-form">
+          <label>Foods you have
+            <textarea name="foods" rows="2" required maxlength="500" placeholder="e.g. cassava, beans, rice, noodles, bananas"></textarea>
+          </label>
+          <div class="chips" id="food-chips"></div>
+          <label>Your situation
+            <textarea name="situation" rows="2" maxlength="500" placeholder="e.g. going to sleep and hungry, football match tomorrow morning"></textarea>
+          </label>
+          <div class="chips" id="situation-chips"></div>
+          <button class="btn full" type="submit" id="ask-btn">Get my meal</button>
+        </form>
+      </div>
+      <div id="result"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="view-history" class="view" hidden>
+      <h2>Your past meals</h2>
+      <div id="history-list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>NutriKeya · Kigali, Rwanda · General food guidance only, not medical advice. In an emergency in Rwanda call <b>912</b>.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
