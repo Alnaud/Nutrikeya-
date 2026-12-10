@@ -79,7 +79,9 @@ async function loadProfile() {
   ["full_name", "age", "sex", "country", "allergies", "goals"].forEach((k) => {
     if (data[k] != null) form.elements[k].value = data[k];
   });
-  form.querySelectorAll("[name=conditions]").forEach((c) => (c.checked = (data.conditions || []).includes(c.value)));
+  const conds = data.conditions || [];
+  form.querySelectorAll("[name=conditions]").forEach((c) => (c.checked = conds.includes(c.value)));
+  form.elements.weight_goal.value = conds.find((c) => c === "lose_weight" || c === "gain_weight") || "";
   form.elements.consent_health_data.checked = !!data.consent_health_data;
 }
 
@@ -93,7 +95,7 @@ $("#profile-form").addEventListener("submit", async (e) => {
     age: f.get("age") ? Number(f.get("age")) : null,
     sex: f.get("sex") || null,
     country: f.get("country") || "Rwanda",
-    conditions: f.getAll("conditions"),
+    conditions: [...f.getAll("conditions"), f.get("weight_goal")].filter(Boolean),
     allergies: f.get("allergies") || null,
     goals: f.get("goals") || null,
     consent_health_data: form.elements.consent_health_data.checked,
@@ -113,8 +115,8 @@ $("#delete-profile").addEventListener("click", async () => {
 });
 
 // ---------- ask ----------
-const FOOD_CHIPS = ["beans", "cassava", "sweet potato", "Irish potato", "rice", "matoke", "maize flour", "isombe", "dodo (amaranth)", "eggs", "milk", "isambaza", "groundnuts", "bananas", "avocado", "noodles"];
-const SITUATION_CHIPS = ["going to sleep soon", "football match tomorrow", "studying late", "feeling tired and weak", "upset stomach", "breakfast before work"];
+const FOOD_CHIPS = ["beans", "cassava", "sweet potato", "Irish potato", "rice", "cooking banana", "maize flour", "sorghum flour", "isombe", "dodo (amaranth)", "cabbage", "tomatoes", "eggs", "milk", "isambaza", "groundnuts", "bananas", "avocado", "pineapple", "noodles"];
+const SITUATION_CHIPS = ["going to sleep soon", "football match tomorrow", "just finished training", "studying late", "feeling tired and weak", "I have a fever", "diarrhoea", "no appetite", "breakfast before work"];
 
 function makeChips(container, items, field) {
   items.forEach((t) => {
