@@ -3,9 +3,10 @@ const { SUPABASE_URL, SUPABASE_ANON_KEY } = window.NUTRIKEYA_CONFIG;
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const $ = (sel) => document.querySelector(sel);
-const views = ["home", "auth", "profile", "ask", "history"];
+const views = ["home", "auth", "reset", "profile", "ask", "history"];
 let session = null;
 let signUpMode = false;
+let recovering = false;
 
 // ---------- helpers ----------
 function esc(s) {
@@ -17,9 +18,9 @@ function msg(el, text, isErr = false) {
   el.classList.toggle("err", isErr);
 }
 function show(name) {
-  if (["ask", "profile", "history"].includes(name) && !session) name = "auth";
+  if (["ask", "profile", "history", "reset"].includes(name) && !session) name = "auth";
   views.forEach((v) => ($(`#view-${v}`).hidden = v !== name));
-  if (name === "profile") loadProfile();
+  if (name === "profile") { loadProfile(); loadReminders(); }
   if (name === "history") loadHistory();
   window.scrollTo(0, 0);
 }
@@ -56,15 +57,48 @@ $("#auth-form").addEventListener("submit", async (e) => {
   if (signUpMode) msg(out, "Check your email to confirm your account, then sign in.");
 });
 
+// Forgot password: email a reset link that brings the user back here
+$("#forgot-btn").addEventListener("click", async () => {
+  const email = $("#auth-form").elements.email.value.trim();
+  const out = $("#auth-msg");
+  if (!email) return msg(out, "Type your email above first, then tap \"Forgot your password?\" again.", true);
+  msg(out, "Please wait…");
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] });
+  if (error) return msg(out, error.message, true);
+  msg(out, "If an account exists for this email, we've sent a link to reset your password. Check your inbox and spam folder.");
+});
+
+$("#reset-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const out = $("#reset-msg");
+  if (f.get("password") !== f.get("password2")) return msg(out, "The two passwords are different.", true);
+  const { error } = await sb.auth.updateUser({ password: f.get("password") });
+  if (error) return msg(out, error.message, true);
+  msg(out, "Password changed. You're signed in.");
+  recovering = false;
+  setTimeout(() => show("ask"), 800);
+});
+
 $("#signout").addEventListener("click", async () => {
+  // stop reminders on this device when signing out
+  try {
+    const reg = swReg || (pushSupported && (await navigator.serviceWorker.ready));
+    const sub = reg && (await reg.pushManager.getSubscription());
+    if (sub) {
+      await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+      await sub.unsubscribe();
+    }
+  } catch {}
   await sb.auth.signOut();
 });
 
-sb.auth.onAuthStateChange(async (_event, s) => {
+sb.auth.onAuthStateChange(async (event, s) => {
   const wasSignedIn = !!session;
   session = s;
   renderNav();
-  if (s && !wasSignedIn) {
+  if (event === "PASSWORD_RECOVERY") { recovering = true; return show("reset"); }
+  if (s && !wasSignedIn && !recovering) {
     const { data } = await sb.from("profiles").select("id").eq("id", s.user.id).maybeSingle();
     show(data ? "ask" : "profile");
   }
@@ -112,6 +146,97 @@ $("#delete-profile").addEventListener("click", async () => {
   const { error } = await sb.from("profiles").delete().eq("id", session.user.id);
   msg($("#profile-msg"), error ? error.message : "Your health data was deleted.", !!error);
   $("#profile-form").reset();
+});
+
+// ---------- reminders (web push) ----------
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+let swReg = null;
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then((r) => (swReg = r)).catch(() => {});
+}
+
+function b64ToBytes(b64) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+
+async function pushState() {
+  if (!pushSupported) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  const reg = swReg || (await navigator.serviceWorker.ready);
+  const sub = await reg.pushManager.getSubscription();
+  return sub ? "on" : "off";
+}
+
+async function showPushStatus() {
+  const st = await pushState();
+  const out = $("#push-status");
+  if (st === "unsupported") msg(out, "This browser can't show notifications. On iPhone, add NutriKeya to your Home Screen first.", true);
+  else if (st === "denied") msg(out, "Notifications are blocked for NutriKeya. Allow them in your browser settings to get reminders.", true);
+  else if (st === "on") msg(out, "Notifications are on for this device.");
+  else msg(out, "");
+}
+
+// Ask permission and register this device for reminders
+async function enablePush() {
+  if (!pushSupported) throw new Error("This browser can't show notifications. On iPhone, add NutriKeya to your Home Screen first.");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error("Please allow notifications so NutriKeya can remind you.");
+  const { data: key, error } = await sb.rpc("vapid_public_key");
+  if (error || !key) throw new Error("Reminders are not ready yet. Please try again in a few minutes.");
+  const reg = swReg || (await navigator.serviceWorker.ready);
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+  const j = sub.toJSON();
+  const { error: saveErr } = await sb.rpc("save_push_subscription", {
+    p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
+  });
+  if (saveErr) throw saveErr;
+}
+
+async function loadReminders() {
+  const form = $("#reminders-form");
+  const { data } = await sb.from("reminder_settings").select("*").eq("user_id", session.user.id).maybeSingle();
+  if (data) {
+    form.elements.meals_on.checked = data.meals_on;
+    form.elements.water_on.checked = data.water_on;
+    ["breakfast", "lunch", "dinner", "water_start", "water_end"].forEach((k) => {
+      if (data[k]) form.elements[k].value = data[k].slice(0, 5);
+    });
+    form.elements.water_every_hours.value = String(data.water_every_hours);
+  }
+  showPushStatus();
+}
+
+$("#reminders-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const out = $("#reminders-msg");
+  const wantsAny = form.elements.meals_on.checked || form.elements.water_on.checked;
+  msg(out, "Saving…");
+  try {
+    if (wantsAny) await enablePush();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Kigali";
+    const { error } = await sb.from("reminder_settings").upsert({
+      user_id: session.user.id,
+      meals_on: form.elements.meals_on.checked,
+      breakfast: form.elements.breakfast.value || null,
+      lunch: form.elements.lunch.value || null,
+      dinner: form.elements.dinner.value || null,
+      water_on: form.elements.water_on.checked,
+      water_every_hours: Number(form.elements.water_every_hours.value),
+      water_start: form.elements.water_start.value || "08:00",
+      water_end: form.elements.water_end.value || "20:00",
+      timezone: tz,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+    msg(out, wantsAny ? "Saved! Your reminders are on." : "Saved. Reminders are off.");
+    showPushStatus();
+  } catch (err) {
+    msg(out, err.message || "Could not save reminders.", true);
+  }
 });
 
 // ---------- ask ----------

@@ -9,6 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2f6b3a" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
 </head>
 <body>
   <div class="beta-bar">Free during beta · Paid plans with weekly meal plans are coming soon</div>
@@ -51,7 +56,21 @@
           <button class="btn full" type="submit" id="auth-submit">Sign in</button>
         </form>
         <p class="muted center"><button class="link" id="auth-toggle">New here? Create an account</button></p>
+        <p class="muted center"><button class="link" id="forgot-btn">Forgot your password?</button></p>
         <p class="msg" id="auth-msg"></p>
+      </div>
+    </section>
+
+    <!-- SET NEW PASSWORD (after clicking the reset link in the email) -->
+    <section id="view-reset" class="view" hidden>
+      <div class="card narrow">
+        <h2>Choose a new password</h2>
+        <form id="reset-form">
+          <label>New password<input type="password" name="password" required minlength="8" autocomplete="new-password" /></label>
+          <label>Type it again<input type="password" name="password2" required minlength="8" autocomplete="new-password" /></label>
+          <button class="btn full" type="submit">Save new password</button>
+        </form>
+        <p class="msg" id="reset-msg"></p>
       </div>
     </section>
 
@@ -94,6 +113,31 @@
         <p class="msg" id="profile-msg"></p>
         <p class="center"><button class="link danger" id="delete-profile">Delete my health data</button></p>
       </div>
+
+      <div class="card narrow" id="reminders-card">
+        <h2>Reminders</h2>
+        <p class="muted">NutriKeya can remind you to eat and to drink water. Reminders come as notifications on this phone or computer.</p>
+        <p class="msg" id="push-status"></p>
+        <form id="reminders-form">
+          <label class="check"><input type="checkbox" name="meals_on" /> Meal reminders</label>
+          <div class="row three">
+            <label>Breakfast<input type="time" name="breakfast" step="900" value="07:00" /></label>
+            <label>Lunch<input type="time" name="lunch" step="900" value="12:30" /></label>
+            <label>Dinner<input type="time" name="dinner" step="900" value="19:00" /></label>
+          </div>
+          <label class="check"><input type="checkbox" name="water_on" /> Water reminders</label>
+          <div class="row three">
+            <label>Every
+              <select name="water_every_hours"><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option></select>
+            </label>
+            <label>From<input type="time" name="water_start" step="3600" value="08:00" /></label>
+            <label>Until<input type="time" name="water_end" step="3600" value="20:00" /></label>
+          </div>
+          <button class="btn full" type="submit">Save reminders</button>
+        </form>
+        <p class="msg" id="reminders-msg"></p>
+        <p class="note">On iPhone: first tap Share, then "Add to Home Screen", and open NutriKeya from there. iPhones only allow notifications for apps added this way.</p>
+      </div>
     </section>
 
     <!-- ASK -->
@@ -126,7 +170,7 @@
     <p>NutriKeya · Kigali, Rwanda · General food guidance only, not medical advice. In an emergency in Rwanda call <b>912</b>.</p>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

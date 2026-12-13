@@ -3,7 +3,7 @@
 // and asks Gemini for advice that follows NutriKeya's food rules.
 // The Gemini API key lives here as a secret, never in the website.
 
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { RULES } from "./rules.ts";
 
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY")!;
@@ -33,6 +33,7 @@ function json(body: unknown, status = 200) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+  if (!GEMINI_KEY) return json({ error: "NutriKeya's AI is not set up yet. Please try again later." }, 503);
 
   // 1. Who is asking?
   const authHeader = req.headers.get("Authorization") ?? "";
