@@ -16,33 +16,42 @@ Eat well with the food you already have. NutriKeya takes the foods in your kitch
 
 The Gemini key stays secret inside Supabase. The website only holds the public Supabase "anon" key.
 
-## Setup (step by step)
+## Setup
 
-### 1. Supabase
-1. Create a free project at https://supabase.com.
-2. Open **SQL Editor → New query**, paste `supabase/migrations/001_init.sql`, click **Run**.
-3. **Authentication → URL Configuration**: set Site URL to your GitHub Pages address (e.g. `https://alnaud.github.io/nutrikeya/`).
-4. **Project Settings → API**: copy the Project URL and the `anon` public key into `web/config.js`.
+The Supabase project **NutriKeya** (ref `asrmtwplxpzcgsucphlx`) is already set up: tables, security rules, both edge functions (`recommend`, `send-reminders`) and the 15-minute reminder schedule. The migrations in `supabase/migrations/` record exactly what was run.
 
-### 2. Gemini key (free)
+Three things are left to do by hand in the Supabase dashboard:
+
+### 1. Gemini key (free)
 1. Get a key at https://aistudio.google.com/apikey.
-2. Install the Supabase CLI (https://supabase.com/docs/guides/cli), then from this folder:
-   ```bash
-   supabase login
-   supabase link --project-ref YOUR-PROJECT-REF
-   supabase secrets set GEMINI_API_KEY=your-key-here
-   supabase functions deploy recommend
-   ```
+2. Supabase → **Edge Functions → Secrets** → add `GEMINI_API_KEY` with your key. Never put it in the website code.
 
-### 3. GitHub Pages
-1. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Push to `main`. The site deploys automatically from `web/`.
+### 2. Sign-in links and password reset
+**Authentication → URL Configuration**
+- Site URL: `https://alnaud.github.io/Nutrikeya-/`
+- Redirect URLs: add `https://alnaud.github.io/Nutrikeya-/**`
+
+Without this, confirmation and "forgot password" emails send people to `localhost`.
+
+### 3. Email look (optional but nicer)
+**Authentication → Emails → Templates**
+- "Confirm signup": paste `supabase/email-templates/confirm-signup.html`, subject "Welcome to NutriKeya: confirm your email"
+- "Reset password": paste `supabase/email-templates/reset-password.html`, subject "Reset your NutriKeya password"
+
+Supabase's built-in email sender only allows a few emails an hour. Before real users arrive, connect a free sender such as Resend under **Authentication → Emails → SMTP Settings**.
+
+### How reminders work
+- Users turn on meal and/or water reminders in **Profile → Reminders**. The browser asks permission and the device is saved in `push_subscriptions`.
+- Every 15 minutes, `pg_cron` calls the `send-reminders` function with a private secret. The function sends web push notifications to whoever is due.
+- The push keys were created automatically and are stored in the private `private.app_secrets` table, which the website can't read.
+- iPhone: notifications only work after "Add to Home Screen" (iOS 16.4 or newer).
 
 ### Run locally
 Open a terminal in `web/` and run `python -m http.server 8000`, then visit http://localhost:8000.
 
 ## Roadmap
 - [x] Stage 1: profiles, "my foods + my situation" advice, history
+- [x] Meal and water reminders, password reset
 - [ ] Nutritionist review of all condition rules
 - [ ] Stage 2: Kinyarwanda and French, more conditions, food photos
 - [ ] Stage 3: test with 20–50 real users

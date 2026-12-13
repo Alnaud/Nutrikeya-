@@ -50,3 +50,11 @@ create policy "own recs delete" on public.recommendations for delete using (auth
 
 create policy "own waitlist insert" on public.waitlist for insert with check (auth.uid() = user_id);
 create policy "own waitlist read"   on public.waitlist for select using (auth.uid() = user_id);
+
+-- New Supabase projects don't expose tables to the API until access is granted
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, delete on public.recommendations to authenticated;
+grant select, insert on public.waitlist to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
