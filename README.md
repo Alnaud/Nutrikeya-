@@ -33,7 +33,14 @@ Three things are left to do by hand in the Supabase dashboard:
 
 Without this, confirmation and "forgot password" emails send people to `localhost`.
 
-### 3. Email look (optional but nicer)
+### 3. Sign in with Google
+1. Google Cloud Console (https://console.cloud.google.com) → **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
+2. Authorised JavaScript origins: `https://alnaud.github.io`
+3. Authorised redirect URIs: `https://asrmtwplxpzcgsucphlx.supabase.co/auth/v1/callback`
+4. Copy the Client ID and Client Secret into Supabase → **Authentication → Sign In / Providers → Google**, turn it on and save.
+5. On the OAuth consent screen, set the app name to NutriKeya so people see "NutriKeya" when they sign in.
+
+### 4. Email look (optional but nicer)
 **Authentication → Emails → Templates**
 - "Confirm signup": paste `supabase/email-templates/confirm-signup.html`, subject "Welcome to NutriKeya: confirm your email"
 - "Reset password": paste `supabase/email-templates/reset-password.html`, subject "Reset your NutriKeya password"

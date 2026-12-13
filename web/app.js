@@ -57,6 +57,15 @@ $("#auth-form").addEventListener("submit", async (e) => {
   if (signUpMode) msg(out, "Check your email to confirm your account, then sign in.");
 });
 
+// Sign in with Google (Google must be turned on in Supabase: Authentication -> Sign In / Providers)
+$("#google-btn").addEventListener("click", async () => {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.href.split("#")[0] },
+  });
+  if (error) msg($("#auth-msg"), error.message, true);
+});
+
 // Forgot password: email a reset link that brings the user back here
 $("#forgot-btn").addEventListener("click", async () => {
   const email = $("#auth-form").elements.email.value.trim();
